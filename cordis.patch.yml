@@ -1,16 +1,20 @@
-# dsh-origin-plugin — DeepSeek Harness × Origin 绘图（bundle 层，v2.0.4 同步传输版）
+# dsh-origin-plugin — DeepSeek Harness × Origin 绘图（bundle 层，v2.7.4 profile 无关版）
 #
 # 通过 DSH 官方 @deepseek-ai/dsh-mcp-client 把本仓库的 Python MCP server
 # （origin_mcp_server.py，stdio）注册为原生工具：
 #   mcp__origin__origin_plot_file / origin_write_data / origin_plot /
-#   origin_export / origin_status / ...（共 28 个工具）
+#   origin_export / origin_status / ...（共 74 个工具）
 #
-# ── v2.0.2 市场适配要点 ──
-# ▸ 路径自定位：server 的绝对路径由 !!js 在启动时按
-#     <DSH_HOME>/profiles/web/node_modules/dsh-origin-plugin/ 计算；
-#   DSH_HOME 缺省回退到 %USERPROFILE%/.dsh。不再依赖进程工作目录，
-#   修复 2.0.1 及更早版本"python: can't open file ... origin_mcp_server.py"
-#   （旧版相对路径会解析到 DSH 可执行目录而非插件目录，导致工具永不注册）。
+# ── v2.7.4 profile 无关要点（兼容本机 desktop / 市场默认 web 等任意 profile）──
+# ▸ 路径自定位：server 的绝对路径由 !!js 在装载时从 DSH 的 profile 上下文读出：
+#     ctx.get('profileContext').dir  →  例如 <DSH_HOME>/profiles/desktop
+#     再拼 /node_modules/dsh-origin-plugin/origin_mcp_server.py
+#   兜底链：`DSH_HOME/profiles/$DSH_PROFILE` → `$USERPROFILE/.dsh/profiles/web`，
+#   所以 2.7.3 及更早版本只在 profile 名叫 web 时才有效的问题不再存在
+#   （旧版把 /profiles/web/ 写死，在 desktop 等 profile 下 server 根本找不到，
+#   工具静默不注册：DSH 照常启动，没有任何报错）。
+#   也不依赖进程工作目录，修复 2.0.1 及更早版本"python: can't open file
+#   ... origin_mcp_server.py"（旧版相对路径会解析到 DSH 可执行目录）。
 # ▸ 启动安全：failOnStartupError: false —— server 连不上只记日志、不注册工具，
 #   绝不让 DSH 启动失败或挂起（插件市场安装适配的核心目标：装上不坏 DSH）。
 # ▸ 单条目防冲突：本层只插入**一个** mcp-origin。切勿在 profile 里再加一条
@@ -26,7 +30,7 @@
 #   accept 的环境下永久阻塞 → 事件循环建不起来 → 服务器永不响应 initialize →
 #   MCP SDK 60s 超时(DEFAULT_REQUEST_TIMEOUT_MSEC) → DSH boot 挂 60s →
 #   desktop guard 回滚。同步循环用 sys.stdin.readline + sys.stdout.buffer.flush，
-#   毫秒级握手，零事件循环/回环依赖。28 个工具函数不变（功能零影响）。
+#   毫秒级握手，零事件循环/回环依赖。74 个工具函数不变（功能零影响）。
 # ▸ args 加 -u + env 加 PYTHONUNBUFFERED=1：双重保险，确保 stdout 即时 flush
 #   （同步循环已显式 flush，此为兜底防任何 stray print 缓冲）。
 #
@@ -45,15 +49,20 @@
 #             serverName: origin
 #             transport: stdio
 #             command: C:/Users/<你>/dsh_origin_plugin/.venv/Scripts/python.exe
-#             args: [-u, -X, utf8, C:/Users/<你>/.dsh/profiles/web/node_modules/dsh-origin-plugin/origin_mcp_server.py]
+#             args:
+#               - '-u'
+#               - '-X'
+#               - utf8
+#               - !!js ctx.get('profileContext').dir + '/node_modules/dsh-origin-plugin/origin_mcp_server.py'
 #             env:
 #               PYTHONIOENCODING: utf-8
 #               PYTHONUNBUFFERED: '1'
 #             failOnStartupError: false
 #             toolCallTimeoutMs: 120000
 #     （层级：bundle patch → profile patch → $DSH_HOME/cordis.patch.yml，后层覆盖先层。）
-#   · 若你的 DSH profile 不是默认的 web，把上面的 /profiles/web/ 换成你的 profile
-#     名再覆盖（或直接覆盖 args 里的完整路径）。
+#   · 不要写死 /profiles/<名字>/：profile 名因人而异（本机 desktop，市场默认 web）。
+#     需要当前 profile 目录就用 !!js ctx.get('profileContext').dir，它在装载时
+#     由 DSH 注入，任何 profile 都成立。
 #   · 始终使用 config-only 覆盖（不带 name、不带 insert），避免与 bundle 层撞成
 #     两条完整条目导致 duplicate loader entry id 启动失败。
 
@@ -68,8 +77,8 @@
           - '-u'
           - '-X'
           - utf8
-          - !!js (process.env.DSH_HOME || (String(process.env.USERPROFILE) + '/.dsh')) + '/profiles/web/node_modules/dsh-origin-plugin/origin_mcp_server.py'
-        cwd: !!js (process.env.DSH_HOME || (String(process.env.USERPROFILE) + '/.dsh')) + '/profiles/web/node_modules/dsh-origin-plugin'
+          - !!js "(() => { const p = ctx.get('profileContext'); const d = p && p.dir; if (d) return d + '/node_modules/dsh-origin-plugin/origin_mcp_server.py'; const home = process.env.DSH_HOME || (String(process.env.USERPROFILE) + '/.dsh'); const prof = process.env.DSH_PROFILE || 'web'; return home + '/profiles/' + prof + '/node_modules/dsh-origin-plugin/origin_mcp_server.py'; })()"
+        cwd: !!js "(() => { const p = ctx.get('profileContext'); const d = p && p.dir; if (d) return d + '/node_modules/dsh-origin-plugin'; const home = process.env.DSH_HOME || (String(process.env.USERPROFILE) + '/.dsh'); const prof = process.env.DSH_PROFILE || 'web'; return home + '/profiles/' + prof + '/node_modules/dsh-origin-plugin'; })()"
         env:
           PYTHONIOENCODING: utf-8
           PYTHONUNBUFFERED: '1'

@@ -38,7 +38,7 @@ Requirements: Windows, Origin 2021+ (2026 tested), Python 3.10+.
 (~1 s). The old route took 6–10 tool round-trips; because ~80% of perceived latency is model
 decision turns, collapsing the turns is what actually makes it feel fast.
 
-## What's in the box (70 tools / 34 error codes)
+## What's in the box (74 tools / 35 error codes)
 
 - **Plotting** — 2D (line/scatter/line-symbol/column/histogram/box/bar/error bars), 3D, contour,
   domain templates (stacked spectra, XRD triple, dual-Y, forest, multi-panel)

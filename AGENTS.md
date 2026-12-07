@@ -40,12 +40,12 @@
 | [`skills/origin-scripting/SKILL.md`](skills/origin-scripting/SKILL.md) | 用户想拿脚本自己在 Origin 里跑（不需要 MCP）时 |
 | [`skills/install-dsh-origin/SKILL.md`](skills/install-dsh-origin/SKILL.md) | 安装/排障时 |
 | [`QUICKSTART.md`](QUICKSTART.md) | 用户问"怎么用/怎么装"时（小白语言） |
-| [`README.md`](README.md) | 需要全部 70 个工具与能力清单时 |
+| [`README.md`](README.md) | 需要全部 74 个工具与能力清单时 |
 | [`docs/`](docs/) | FigureSpec 声明式协议等细节 |
 
 ---
 
-## 3. 工具面速览（70 个工具 / 34 错误码）
+## 3. 工具面速览（74 个工具 / 35 错误码）
 
 - **快路径**：`origin_figure`（端到端一张图）、`origin_warmup`、`origin_pages_gc`
 - **环境**：`origin_status`、`origin_diagnose`、`origin_capabilities`、`origin_catalog`、`origin_help`

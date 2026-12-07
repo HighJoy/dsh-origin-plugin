@@ -1,7 +1,7 @@
 {
   "name": "dsh-origin-plugin",
-  "version": "2.7.3",
-  "description": "Drive OriginLab Origin scientific plotting from any AI via MCP - 62 tools: file import (CSV/TXT/XLSX, CJK-safe), plan-confirm flow with plan_hash staleness guard, domain templates (stacked spectra/XRD/dual-Y/forest/multi-panel), fine-grained editing (per-curve color/width/symbol, axis, legend anchors, page geometry, window management), editable OPJU delivery, deterministic readback verification, inline image preview, statistics batch (t/ANOVA/PCA/survival) with confidence notes, system diagnostics, scenario cookbook, version capability handshake, stable error codes with recovery map. Works standalone via npx (official MCP SDK) and inside DeepSeek Harness (DSH bundle).",
+  "version": "2.7.4",
+  "description": "Drive OriginLab Origin scientific plotting from any AI via MCP - 74 tools: file import (CSV/TXT/XLSX, CJK-safe), plan-confirm flow with plan_hash staleness guard, domain templates (stacked spectra/XRD/dual-Y/forest/multi-panel), fine-grained editing (per-curve color/width/symbol, axis, legend anchors, page geometry, window management), editable OPJU delivery, deterministic readback verification, inline image preview, statistics batch (t/ANOVA/PCA/survival) with confidence notes, system diagnostics, scenario cookbook, version capability handshake, stable error codes with recovery map. Works standalone via npx (official MCP SDK) and inside DeepSeek Harness (DSH bundle).",
   "license": "MIT",
   "type": "module",
   "main": "./index.js",
@@ -19,8 +19,18 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Fantasality/dsh-origin-plugin.git"
+    "url": "git+https://github.com/HighJoy/dsh-origin-plugin.git"
   },
+  "bugs": {
+    "url": "https://github.com/HighJoy/dsh-origin-plugin/issues"
+  },
+  "homepage": "https://github.com/HighJoy/dsh-origin-plugin#readme",
+  "contributors": [
+    {
+      "name": "HighJoy",
+      "url": "https://github.com/HighJoy"
+    }
+  ],
   "files": [
     "index.js",
     "bin/dsh-origin-mcp.mjs",

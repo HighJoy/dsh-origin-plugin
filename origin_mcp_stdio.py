@@ -4,9 +4,9 @@ origin_mcp_stdio —— 通用 MCP stdio 启动入口（v2.3.0 新增）
 ==========================================================
 
 面向 Kimi Code / Cursor / Claude Desktop / WorkBuddy / Cline 等标准 MCP
-客户端的一键接入入口。与 origin_mcp_server.py 共享全部 50 个工具，仅依赖：
+客户端的一键接入入口。与 origin_mcp_server.py 共享全部 74 个工具，仅依赖：
 
-  - 官方 MCP SDK（pip install "mcp>=1.0"，本机实测 2.2.0 自带
+  - 官方 MCP SDK（pip install "mcp>=2.0"，本机实测 2.3.0 自带
     mcp.server.mcpserver.MCPServer 高层 API）
   - originpro / pywin32 / numpy / openpyxl（Origin 自动化与文件 IO）
   - 本目录的纯 Python 引擎（origin_engine，无任何宿主 SDK 依赖）

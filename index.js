@@ -37,7 +37,7 @@ export const plugin = {
   kind: 'python-mcp-bundle',
   server: 'origin_mcp_server.py',
   loader: 'mcp-origin (@deepseek-ai/dsh-mcp-client, stdio)',
-  layout: '28 MCP tools · styled plots · inline preview · stats batch',
+  layout: '74 MCP tools · styled plots · inline preview · stats batch',
   note: 'Wired into DSH by cordis.patch.yml; main/exports exist so the plugin ' +
     'market recognizes a prebuilt artifact instead of a build-required checkout.',
 }

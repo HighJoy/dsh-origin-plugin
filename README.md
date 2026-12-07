@@ -156,20 +156,31 @@ npx -y dsh-origin-plugin                # 启动 stdio MCP 服务器
 因此可从 DSH 插件市场（`dsh-market` / awesome-dsh-plugin）一键收录，也可用命令安装：
 
 ```sh
-# 方式一：从 GitHub 源码安装
-dsh plugin --profile web add github:Fantasality/dsh-origin-plugin
+# 方式一：从 GitHub 源码安装（本 fork，profile 无关修复版）
+dsh plugin add github:HighJoy/dsh-origin-plugin
 # 方式二：从 npm 安装（预构建分发，跳过 building 授权）
 dsh plugin add dsh-origin-plugin
 ```
+
+> `dsh plugin add` **不需要** `--profile`：装到哪个 profile 由 DSH 运行时决定。
+> 包内 `cordis.patch.yml` 用 `!!js ctx.get('profileContext').dir` 自定位 server 路径，
+> 因此 desktop、web 或任意自定义 profile 名都能正确注册工具。
 
 装好后 `cordis.patch.yml` 会注册一个 `mcp-origin`（`@deepseek-ai/dsh-mcp-client`）。
 **v2.0.3 起自动携带运行时依赖 `@deepseek-ai/dsh-mcp-client`**：市场安装
 （`dsh plugin add`）会把它作为传递依赖装进 profile 的 node_modules——缺少它时 loader
 无法按 `name` 解析该条目，工具会**静默永不注册**（DSH 照常启动、无任何报错）。
-**v2.0.2 起 bundle 默认已自定位**：server 绝对路径由 `!!js` 在启动时按
-`<DSH_HOME>/profiles/web/node_modules/dsh-origin-plugin/` 计算（DSH_HOME 缺省回退
-`%USERPROFILE%/.dsh`），不再受进程工作目录影响；默认用系统 `python` 启动
+**v2.7.4 起 profile 无关**：server 绝对路径由 `!!js` 在启动时按
+`ctx.get('profileContext').dir + '/node_modules/dsh-origin-plugin/'` 计算 ——
+`profileContext` 是 DSH loader 注入的**当前 profile 目录**，因此 desktop、web
+或任意自定义 profile 名都成立。三级兜底：`profileContext` 缺失时退到
+`$DSH_HOME/profiles/$DSH_PROFILE`，再退到 `%USERPROFILE%/.dsh/profiles/web`
+（DSH_HOME 缺省即 `%USERPROFILE%/.dsh`）。默认用系统 `python` 启动
 `origin_mcp_server.py`。
+
+> ⚠️ 2.7.3 及更早版本把路径写死成 `.../profiles/web/...`。非 web profile
+> （Desktop 版就是 `desktop`）下该路径不存在，配合 `failOnStartupError: false`
+> 会**静默失败**：DSH 正常启动、日志无异常、74 个工具一个都不注册。
 
 > 📌 **安装此插件不会破坏 DSH 启动**：`failOnStartupError: false` —— server
 > 连不上只记日志、不注册工具，DSH 正常启动。这是插件市场适配的核心约束，已内置。
@@ -195,19 +206,22 @@ dsh plugin add dsh-origin-plugin
 ```
 
 （层级：bundle patch → profile patch → `$DSH_HOME/cordis.patch.yml`，后层覆盖先层。
-若你的 DSH profile 不是默认的 `web`，把自定位路径里的 `/profiles/web/` 换成你的
-profile 名再覆盖。）
+自 v2.7.4 起 bundle 层的路径不再写死 profile 名，**你不需要为了 profile 名去改它**；
+上面的覆盖只在你想把 `command` 换成独立 venv 的 python 时才需要。）
 
 ### 3. 注册到 DSH
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\dsh_origin_plugin\register_to_dsh.ps1"
+pwsh -File register_to_dsh.ps1
+# 或指定 profile / python：
+pwsh -File register_to_dsh.ps1 -Profile desktop -VenvPython C:\py312\python.exe
 ```
 
-脚本会把以下 **config-only 覆盖**（注意：没有 `name`、没有 `insert`，只替换配置，
+脚本自动探测 profile（`-Profile` → `$env:DSH_PROFILE` → profile 目录唯一项 → `web`），
+再把以下 **config-only 覆盖**（注意：没有 `name`、没有 `insert`，只替换配置，
 与 bundle 层 `mcp-origin` 合并、不产生重复条目；覆盖会整体替换 config，故带全字段）
-追加到 `%APPDATA%\dsh-desktop\harness\profiles\web\cordis.patch.yml`
-（自动备份、UTF-8 安全、幂等）：
+追加到 `%USERPROFILE%\.dsh\profiles\<你的 profile>\cordis.patch.yml`
+（自动备份、UTF-8 **无 BOM**、幂等）：
 
 ```yaml
 - id: mcp-origin
@@ -227,7 +241,7 @@ powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\dsh_origin_plugin\regist
 > config-only 覆盖；如果你手工写过旧格式，请删掉那条完整 insert，只保留上面的覆盖。
 
 然后 **重启 Harness**（DSH Desktop 菜单 Harness → Restart Harness，或 `Ctrl+Shift+R`）。
-可选校验：`dsh --profile web --dump-config` 能看到 `mcp-origin` 条目。
+可选校验：`dsh --dump-config` 能看到 `mcp-origin` 条目。
 
 > 机制说明：DSH 的插件生态是 Cordis 插件树 + `cordis.patch.yml` patch 层；MCP 服务器是官方
 > 一等公民——`dsh-mcp-client` 会自动把外部 MCP 工具桥接为原生工具
@@ -246,9 +260,8 @@ powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\dsh_origin_plugin\regist
 模型在对话中遇到 Origin 画图/分析任务时，有两种秒级上手通道：
 
 1. **`origin-plotting` skill（DSH 原生机制）**：安装时自动写入
-   `%APPDATA%\dsh-desktop\harness\skills\origin-plotting\SKILL.md` 与
-   `~/.dsh\skills\origin-plotting\SKILL.md`。模型目录可见该 skill，按需加载后
-   直接获得：数据格式、50 工具速查表、科学边界、12+ 个任务模板——**不用再读 README**；
+   `%USERPROFILE%\.dsh\skills\origin-plotting\SKILL.md`。模型目录可见该 skill，按需加载后
+   直接获得：数据格式、74 工具速查表、科学边界、12+ 个任务模板——**不用再读 README**；
 2. **`mcp__origin__origin_help` 工具**：不连接 Origin、约 1ms 返回同一份速查
    （JSON 格式，含 usage/tools/templates/tips），任何时刻可调用。
 
@@ -308,7 +321,7 @@ powershell -ExecutionPolicy Bypass -File "%USERPROFILE%\dsh_origin_plugin\regist
 | `origin_peak_fit` | **多峰拟合**（Gauss/Lorentz 分峰） | `worksheet`, `x_column`, `y_column` |
 | `origin_labtalk` | 逃生舱：任意 LabTalk（带激活+读回+NaN 防护） | `script` |
 
-> 完整清单以 `origin_catalog` 为准（62 个工具，文档即实现永不脱节）。
+> 完整清单以 `origin_catalog` 为准（74 个工具，文档即实现永不脱节）。
 
 ## 已知失败场景（实测汇总）
 
@@ -506,17 +519,17 @@ dsh-origin-plugin/
 ├── origin_plan.py            # 绘图计划：列画像/角色建议/待确认问题/plan_hash/陈旧校验
 ├── origin_verify.py          # 确定性反读：跨层曲线数/轴/几何/图例/文件完整性
 ├── origin_edit.py            # 细粒度编辑：曲线/轴/图例/页面/窗口（逐项读回校验）
-├── origin_mcp_server.py      # MCP 服务器（50 工具注册式），自带自测模式
+├── origin_mcp_server.py      # MCP 服务器（74 工具注册式），自带自测模式
 ├── origin_mcp_stdio.py       # 通用 stdio 入口（v2.3.0：Kimi/Cursor/Claude/WorkBuddy）
 ├── install.py                # 自动检测 AI 工具并写入 mcpServers（自动备份）
 ├── bin/dsh-origin-mcp.mjs    # npx 启动器（定位 Python + 依赖预检 + stdio 透传）
 ├── index.js                  # DSH bundle 入口（ctx.effect 卸载清理）
 ├── demo_call.py              # 最小可运行示例（不依赖 MCP）
-├── register_to_dsh.ps1       # 注册脚本（幂等/UTF-8 安全/自动备份）
-├── unregister_from_dsh.ps1   # 卸载脚本
+├── register_to_dsh.ps1       # 注册脚本（profile 自动探测/幂等/无 BOM/自动备份）
+├── unregister_from_dsh.ps1   # 卸载脚本（profile 自动探测）
 ├── COMPATIBILITY.md          # 兼容性矩阵 + 已知失败场景（实测）
 ├── skills/
-│   ├── origin-plotting/SKILL.md  # 主 SOP：决策流 + 50 工具挂载 + 失败恢复
+│   ├── origin-plotting/SKILL.md  # 主 SOP：决策流 + 74 工具挂载 + 失败恢复
 │   └── origin-stats/SKILL.md     # 统计 SOP（v2.3.0 拆分）：11 统计工具 + 科学边界
 ├── smoke/
 │   ├── origin_com_smoke_test.py   # COM 链路冒烟测试
@@ -525,7 +538,7 @@ dsh-origin-plugin/
 │   ├── fine_edit_test.py          # 细粒度编辑冒烟（25 项断言）
 │   ├── repro_defects.py           # 实测缺陷回归
 │   ├── ltcol_probe.py             # LabTalk 列赋值语法穷举探针
-│   └── mcp_handshake_test.mjs     # Node MCP SDK 握手（50 工具）
+│   └── mcp_handshake_test.mjs     # Node MCP SDK 握手（74 工具）
 └── docs/
     ├── DESIGN.md              # 设计蓝图 + 真机探测矩阵 + 官方文档依据
     └── example*.png           # 真机示例图
@@ -569,13 +582,13 @@ node smoke\mcp_handshake_test.mjs
 - [ ] smoke 测试输出 `RESULT: OK`，`output\comtest.png` 存在
 - [ ] `--selftest` 输出 `SELFTEST OK`（含样式应用/幂等命名/预览/错误码/统计批）
 - [ ] `--concurrency-test` 输出 `CONCURRENCY-TEST OK`（8/8）
-- [ ] `--offline-test` 输出 `OFFLINE-TEST OK`（50 工具注册 + 计划流 + 文件 IO）
+- [ ] `--offline-test` 输出 `OFFLINE-TEST OK`（74 工具注册 + 计划流 + 文件 IO）
 - [ ] `--selftest` 输出 `SELFTEST OK`（含导入/计划流/模板/交付/反读/样式覆盖）
 - [ ] `--concurrency-test` 输出 `CONCURRENCY-TEST OK`（8/8）
-- [ ] `--mcp-test` 输出 `MCP-TEST OK`（50 工具可见，view_graph 返回 image 内容）
+- [ ] `--mcp-test` 输出 `MCP-TEST OK`（74 工具可见，view_graph 返回 image 内容）
 - [ ] `origin_view_graph` 的返回能被识图模型正确读出轴标题/图型/配色
 - [ ] `mcp_handshake_test.mjs` 输出 `HANDSHAKE-TEST OK`
-- [ ] `register_to_dsh.ps1` 执行成功，`dsh --profile web --dump-config` 可见 mcp-origin
+- [ ] `register_to_dsh.ps1` 执行成功，`dsh --dump-config` 可见 mcp-origin
 - [ ] 重启 Harness 后新对话触发画图，返回 PNG 路径且图片内容正确
 - [ ] 同时开 2~3 个对话各画不同图，互不干扰
 
@@ -587,7 +600,7 @@ node smoke\mcp_handshake_test.mjs
 | `origin_status` 报 LT_execute 异常 | 存在多个 Origin64 进程：关闭多余 Origin 窗口只保留主实例后重试 |
 | Origin 弹模态对话框导致调用卡住 | 自动化期间不要手动操作 Origin；关闭对话框重试 |
 | 中文乱码 | 不要用 `Add-Content` 等 ANSI 方式追加 YAML；脚本已内置 UTF-8 写入 |
-| 换机器 | 改 `register_to_dsh.ps1` 中的路径或直接编辑 patch 条目 |
+| 换机器 | 路径由 `profileContext` 自定位，重新 `dsh plugin add` 即可；仅当 python 不在 PATH 上时才需 `-VenvPython` 指定 |
 | isolated 模式报 origin_busy_user_session | 预期行为：隔离模式不劫持已打开的 Origin，关掉它或切回 attach |
 
 ## 实现声明

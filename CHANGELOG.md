@@ -1,5 +1,46 @@
 # Changelog
 
+## 2.7.4 (2026-12-07) — profile 无关（修「非 web profile 装完工具永不注册」）
+
+**根因**：`cordis.patch.yml` 把 MCP server 的绝对路径写死成
+`<DSH_HOME>/profiles/web/node_modules/dsh-origin-plugin/origin_mcp_server.py`。
+DSH 市场默认 profile 是 `web`，所以市场安装一路好使；但本机/自定义 profile
+（例如 Desktop 版就是 `desktop`）下该路径根本不存在 —— 而条目带着
+`failOnStartupError: false`，于是 **DSH 照常启动、日志无异常、74 个工具一个都
+不注册**。这类失败没有任何报错，用户只能自己发现"工具没出现"。
+
+### 修复
+1. **路径改为从 DSH 的 profile 上下文自定位**：
+   `!!js ctx.get('profileContext').dir` 是 DSH loader 在装载时注入的当前 profile
+   绝对目录（`app.asar` 内 `dsh/lib/profile-boot-*.js` 里必有
+   `hostCtx.provide("profileContext", profileContext)`），再拼
+   `/node_modules/dsh-origin-plugin/origin_mcp_server.py`。任何 profile 名都成立。
+2. **三级兜底**：`profileContext` 缺失（更老/更新的 DSH 形态）→
+   `DSH_HOME/profiles/$DSH_PROFILE` → `$USERPROFILE/.dsh/profiles/web`（2.7.3 的旧行为）。
+   三种分支已用 Node 对表达式做过实测求值。
+3. **`register_to_dsh.ps1` / `unregister_from_dsh.ps1` 去掉写死的 `web`**：
+   新增 `-Profile`、`-DshHome` 参数；未指定时按 `-Profile` → `$env:DSH_PROFILE` →
+   profile 目录唯一项 → `web` 依次探测。`unregister` 同时改回真实布局
+   `<DSH_HOME>/profiles/<profile>/cordis.patch.yml`（旧版指向不存在的
+   `%APPDATA%\dsh-desktop\harness\profiles\web\...`，等于永远"未找到"）。
+   `register` 写块时补上 `cwd`，并允许 python 不在 venv 默认位置时回退 PATH 上的 `python`。
+
+### 修正
+4. **`requirements.txt` 收紧为 `mcp>=2.0`**：代码用的是
+   `from mcp.server.mcpserver import MCPServer`（mcp 2.x 的模块名）。旧约束
+   `mcp>=1.0` 会合法地装到 mcp 1.x，启动即 `ModuleNotFoundError`。
+   实测通过版本：mcp 2.3.0。
+5. **工具数量口径统一为 74 / 35**：`origin_mcp_server.py --offline-test` 实测
+   registry 74 tools、35 error codes。旧文案里的 62（package.json description、
+   README:311）、28（cordis.patch.yml、index.js `layout`、源码注释）、70
+   （AGENTS.md、README.en.md）全部对齐。CHANGELOG 历史条目里的 28 保留原样。
+
+### 文档
+6. README 的安装示例不再假设 `--profile web`；`dsh plugin add` 不再带 profile 名，
+   并明确"路径自定位，任何 profile 都适用"。
+7. `package.json` 的 `repository`/`bugs`/`homepage` 指向本 fork
+   （`HighJoy/dsh-origin-plugin`），保留上游 MIT 许可与原作者。
+
 ## 2.7.3 (2026-09-18) — 热修（P0）
 
 **修复 issue #1：装了插件后 DSH 完全无法启动（`TypeError: Invalid effect`）。**

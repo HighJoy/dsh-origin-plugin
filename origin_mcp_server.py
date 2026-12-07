@@ -1759,7 +1759,7 @@ def _concurrency_test():
 # 来 → 服务器永不响应 initialize → MCP SDK 60s 超时(DEFAULT_REQUEST_TIMEOUT_MSEC)
 # → DSH boot 挂 60s → desktop guard 回滚。本实现用纯同步 sys.stdin.readline +
 # sys.stdout.buffer.write+flush 规避全部事件循环/回环依赖，握手毫秒级返回。
-# 所有 28 个工具函数（@mcp.tool 装饰的原函数）照常调用，功能零影响。
+# 所有 74 个工具函数（@mcp.tool 装饰的原函数）照常调用，功能零影响。
 _PROTO_FALLBACK = "2024-11-05"
 
 
