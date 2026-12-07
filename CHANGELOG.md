@@ -40,6 +40,16 @@ DSH 市场默认 profile 是 `web`，所以市场安装一路好使；但本机/
    并明确"路径自定位，任何 profile 都适用"。
 7. `package.json` 的 `repository`/`bugs`/`homepage` 指向本 fork
    （`HighJoy/dsh-origin-plugin`），保留上游 MIT 许可与原作者。
+8. **`@deepseek-ai/dsh-mcp-client` 从 `dependencies` 改为 `peerDependencies`**：
+   这是同一类静默失败的第二个来源。插件把它当普通依赖声明，pnpm 就会在
+   profile 里装一份自己的副本（实测装到 `0.1.0-rc.8`），而 **profile 本地副本
+   在 DSH 的解析顺序里优先于安装版自带的 `0.2.2-rc.5`**（`dsh-app-boot` 的
+   `installedProfilePackageNames()`：*"installed direct dependencies that Node
+   resolves before profile fallback"*）。旧副本既缺 `lib/index.js` 又低于
+   peer 范围，`- id: mcp-origin` 的 `name:` 解析失败，`failOnStartupError: false`
+   再次把它变成"启动正常、工具全无"。官方 bundle `dsh-mcp-connector` 正是用
+   `peerDependencies` 声明同一个包 —— 对齐即可，DSH 安装版会供给。
+   `peerDependenciesMeta.optional = true` 保证 `npx` 独立用法不被 peer 警告阻塞。
 
 ## 2.7.3 (2026-09-18) — 热修（P0）
 
