@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.7.5 (2026-12-07) — 依赖声明修正（第二个静默失败源）
+
+2.7.4 修好了路径写死，但装到真实 profile 里仍可能「启动正常、工具全无」。
+根因是依赖声明：
+
+**`@deepseek-ai/dsh-mcp-client` 原本写在 `dependencies` 里。** pnpm 于是往
+profile 装一份私有副本（实测 `0.1.0-rc.8`，且只有 4 个文件、缺 `lib/index.js`）。
+而 DSH 的解析顺序里 **profile 本地的直接依赖优先于安装版兜底**（`dsh-app-boot`
+的 `installedProfilePackageNames()`，注释原文：*"installed direct dependencies
+that Node resolves before profile fallback"*）。结果 `- id: mcp-origin` 的
+`name: '@deepseek-ai/dsh-mcp-client'` 解析失败，又被 `failOnStartupError: false`
+吞掉 —— 和 2.7.4 修的那个 bug 是同一种失败模式，同样没有任何日志。
+
+### 修复
+- 改为 `peerDependencies` + `peerDependenciesMeta.optional = true`，与官方
+  bundle `dsh-mcp-connector` 的声明方式对齐（它对同一个包也是 peer）。
+  DSH 安装版自带 `0.2.2-rc.5` 会正常供给；`optional` 保证 `npx` 独立用法不被
+  peer 警告阻塞。版本下限同步提到 `>=0.2.0-rc.1`（与 DSH 自带版本一致）。
+
+### 验证（本机 DSH desktop profile 实测）
+- `createRuntimeResolution()` 复核：`@deepseek-ai/dsh-mcp-client ->
+  [installation] v0.2.2-rc.5`，profile 本地副本已不存在。
+- 以 desktop 的 16 个 bundles 建镜像 profile 真实启动，观察到
+  `python -u -X utf8 <profile>/node_modules/dsh-origin-plugin/origin_mcp_server.py`
+  被 DSH 拉起，且该路径中的 profile 名是镜像名而非 `web` —— 路径自定位生效。
+
 ## 2.7.4 (2026-12-07) — profile 无关（修「非 web profile 装完工具永不注册」）
 
 **根因**：`cordis.patch.yml` 把 MCP server 的绝对路径写死成
